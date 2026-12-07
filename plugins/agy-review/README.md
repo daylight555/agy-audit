@@ -1,14 +1,13 @@
 # agy-review
 
-对标 `codex review` 的 Antigravity 独立对抗式代码审查插件（0 Hook、0 MCP、0 常驻 Rule）。
+Antigravity 的独立代码审查插件，纯 Node.js ESM，不挂后台 hook 也不启 MCP。
 
-## 包含组件
+里面有三样东西：
+- `agents/code-reviewer.md`：只读审查 subagent（工具白名单只有 `read_file`、`run_command`、`send_message`，跑在 `sandbox` 下）。
+- `scripts/collect-diff.mjs`：采集 `--uncommitted`、`--base`、`--commit` 的 diff，跳过二进制和 lockfile，顺带列出关联测试。
+- `skills/agy-review/SKILL.md`：约束主会话不要自审，支持 `--fix` 修完 P0/P1 后回传同一个 subagent 复审。
 
-* **`agents/code-reviewer.md`**：物理只读的专用审查 Subagent（工具集严格限定为 `read_file`、`run_command`、`send_message`，运行于 `sandbox` 策略，无写文件权限）。
-* **`scripts/collect-diff.mjs`**：零依赖 Node.js ESM 采集脚本，支持 `--uncommitted`、`--base <ref|auto>`、`--commit <sha>`、`--files`、`--max-bytes`、`--json`，自动跳过二进制/lockfile/压缩产物并发现关联测试文件。
-* **`skills/agy-review/SKILL.md`**：主会话编排规程，禁止主会话自审，支持 `--fix` 仅修 P0/P1 后回传同一审查 Subagent 复审。
-
-## 命令行单独调用
+单独跑采集脚本：
 
 ```bash
 node scripts/collect-diff.mjs --uncommitted

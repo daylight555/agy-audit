@@ -1,95 +1,85 @@
 # agy-audit
 
 [![CI](https://github.com/daylight555/agy-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/daylight555/agy-audit/actions/workflows/ci.yml)
-[![Node.js >= 20](https://img.shields.io/badge/node-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-English | [简体中文](./README.md)
+[简体中文](./README.md)
 
-**agy-audit** is a zero-dependency Node.js ESM plugin suite for **Google Antigravity (App / CLI / IDE)** containing **`agy-review`** and **`agy-doctor`**, bringing Codex-grade adversarial code review and strict static configuration diagnostics with **zero runtime hook overhead**.
+Two small plugins for Google Antigravity: `agy-review` and `agy-doctor`.
 
----
+I use Antigravity alongside `agy-cmd` and `agy-dart`, which already attach synchronous hooks to most lifecycle events. Two things kept annoying me: asking the same thread to review code it just wrote rarely catches real bugs, and Antigravity configs fail silently in nasty ways (misplaced `hooks/hooks.json`, unknown manifest fields, or a typo in a custom subagent's `tools` list that hangs the subagent).
 
-## Design Principles
+Both plugins are plain Node.js ESM with zero npm dependencies and no background hooks or MCP servers. They stay out of the way until you call them.
 
-1. **Zero Hook Latency Tax**: Both plugins ship with **0 Hooks, 0 MCP servers, and 0 always-on `rules/AGENTS.md`**. They will never stack synchronous hook latency on top of existing plugins (such as `agy-cmd` or `agy-dart`) or consume your always-on rules budget.
-2. **Deterministic Scripts + Constrained Subagent**: Mechanical git diff collection and config schema validation run in zero-dependency Node.js ESM scripts; code review is isolated inside a physically read-only subagent to eliminate confirmation bias.
-3. **Safe Installation**: `scripts/install.mjs` only copies or symlinks plugin directories into `~/.gemini/config/plugins/` and never hand-edits `~/.gemini/config/config.json`.
+## Install
 
----
-
-## Included Plugins
-
-| Plugin | Parity Target | Components | Runtime Overhead |
-| :--- | :--- | :--- | :--- |
-| **`agy-review`** | `codex review` (`--uncommitted`, `--base`, `--commit`) | `agents/code-reviewer.md`, `skills/agy-review/SKILL.md`, `scripts/collect-diff.mjs` | 0 Hook / 0 MCP / 0 Rule |
-| **`agy-doctor`** | `codex doctor --json` + `--strict-config` | `skills/agy-doctor/SKILL.md`, `scripts/doctor.mjs` | 0 Hook / 0 MCP / 0 Rule |
-
----
-
-## Quick Install
-
-Requires **Node.js >= 20** (no `npm install` needed).
+Requires Node.js 20+. No `npm install` needed:
 
 ```bash
 git clone https://github.com/daylight555/agy-audit.git
 cd agy-audit
 
-# Copy plugins into ~/.gemini/config/plugins/ (recommended)
+# Copy into ~/.gemini/config/plugins/ (default)
 npm run install:plugins
 
-# Or symlink for local development
+# Or symlink so edits in this repo take effect immediately
 npm run install:link
-
-# Install a single plugin
-node scripts/install.mjs --plugin agy-review
 ```
 
-Uninstall:
+Install a single plugin or remove them:
 
 ```bash
+node scripts/install.mjs --plugin agy-review
 npm run uninstall:plugins
 ```
 
-Plugins load automatically on your next Antigravity turn (no restart required) and can be toggled individually in Antigravity's **Customizations / Plugins** view.
+The installer never edits `~/.gemini/config/config.json`. Antigravity picks up new plugins on the next turn without a restart, and you can toggle them on or off from the Customizations page.
 
----
+## agy-review
 
-## Usage
+Splits diff collection from code review. A Node script gathers the diff deterministically, then hands it off to a bundled `code-reviewer` subagent in a fresh context.
 
-### `agy-review`
-Ask Antigravity directly:
-- *"Run `agy-review` on my uncommitted changes."*
-- *"Use `agy-review` against `main` and fix only P0/P1 findings."*
+`code-reviewer` only gets `read_file`, `run_command` (under `sandbox`), and `send_message`, so it cannot edit files. It reports `P0`, `P1`, and at most three `P2` findings with exact file paths and line numbers, or `LGTM` when nothing is actually broken.
 
-Or run the collector CLI directly:
+In Antigravity chat, ask for something like:
+
+- `Use agy-review on my uncommitted changes`
+- `Run agy-review against main and fix only P0 and P1 issues`
+- `Review the latest commit with agy-review`
+
+If you ask for a fix pass, the main agent fixes only `P0`/`P1` items, reruns tests, collects a fresh diff, and sends it back to the same `code-reviewer` subagent to verify.
+
+You can also run the collector script directly. It handles `--uncommitted`, `--base`, `--commit`, `--files`, `--max-bytes`, and `--json`, skips binaries and lockfiles, and looks for related test files. It exits with `0` on changes, `2` when there is nothing to review, and `1` on errors:
+
 ```bash
 node plugins/agy-review/scripts/collect-diff.mjs --uncommitted
 node plugins/agy-review/scripts/collect-diff.mjs --base main --json
 node plugins/agy-review/scripts/collect-diff.mjs --commit HEAD
 ```
 
-### `agy-doctor`
-Ask Antigravity directly:
-- *"Run `agy-doctor` to audit my global Antigravity config and current workspace."*
-- *"Run `agy-doctor` in strict mode and check custom subagents for hang risks."*
+## agy-doctor
 
-Or run the diagnostic CLI directly (CI-friendly exit codes):
+Scans `~/.gemini/config/`, `~/.gemini/antigravity-cli/`, and your workspace (`.agents/`, `AGENTS.md`, `GEMINI.md`) for config issues that Antigravity usually ignores or trips over silently:
+
+- Misspelled or unrecognized tool names in custom subagent frontmatter (a known hang trap), plus invalid `model` or `commandExecutionPolicy` values
+- Duplicate plugin names, unsupported top-level keys in `plugin.json`, missing or escaping `logo` paths, and `hooks/hooks.json` placed in a subdirectory where native plugins never load it
+- Unknown hook events copied from Codex or Claude Code (like `PreCompact` or `SubagentStart`), wrong grouped/flat hook shapes, bad matcher regexes, and multiple enabled plugins stacking synchronous `PreToolUse` or `Stop` hooks
+- Rule files over the 24,000-byte per-file cap and `always_on` rules approaching the 20,000-token budget (conditional rules such as `trigger: model_decision` are excluded from the always-on total)
+- Missing skill frontmatter, shadowing skill names, duplicate MCP server names, legacy `/sse` endpoints, and loose permissions on `config.json`
+- Permission rules shadowed by higher precedence (`Deny > Ask > Allow`) and shell constructs like `$(...)`, backticks, or `{a,b}` inside `command(...)` rules that silently drop prefix matching down to exact string match
+
+Ask Antigravity to run `agy-doctor`, or run it from the terminal (`--strict` exits non-zero on warnings too):
+
 ```bash
 node plugins/agy-doctor/scripts/doctor.mjs --workspace .
 node plugins/agy-doctor/scripts/doctor.mjs --workspace . --strict --json
 ```
 
----
-
-## Tests
+## Tests and license
 
 ```bash
 npm test
 ```
 
-All tests run against isolated temporary directories and never mutate your `~/.gemini/config/`.
+All tests run in isolated temp directories and never touch your real `~/.gemini/config/`.
 
-## License
-
-[MIT](./LICENSE)
+Released under the [MIT](./LICENSE) license.
