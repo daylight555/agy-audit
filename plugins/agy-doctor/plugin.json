@@ -1,0 +1,21 @@
+{
+  "name": "agy-doctor",
+  "displayName": "agy-doctor (配置与插件体检)",
+  "version": "0.1.0",
+  "description": "Strict static diagnostics for Antigravity plugins, hooks, custom subagents, rules budgets, MCP servers, and permissions—catching silent config drops, sync hook stacking, and subagent tool-name hang traps.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "daylight555",
+    "url": "https://github.com/daylight555"
+  },
+  "homepage": "https://github.com/daylight555/agy-audit#agy-doctor",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daylight555/agy-audit.git"
+  },
+  "suggestedPrompts": [
+    "运行 agy-doctor 全面体检我的 Antigravity 全局配置和当前仓库",
+    "用 agy-doctor 严格模式检查已装插件、hooks 和自定义 subagent 有没有隐患",
+    "检查我的常驻 rules 体积和各插件同步 hooks 的叠加情况"
+  ]
+}

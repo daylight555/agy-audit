@@ -1,0 +1,21 @@
+{
+  "name": "agy-review",
+  "displayName": "agy-review (对抗式代码审查)",
+  "version": "0.1.0",
+  "description": "Independent adversarial code review for Antigravity: collects deterministic git diffs (--uncommitted, --base, --commit) and delegates read-only review to a clean-context code-reviewer subagent.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "daylight555",
+    "url": "https://github.com/daylight555"
+  },
+  "homepage": "https://github.com/daylight555/agy-audit#agy-review",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daylight555/agy-audit.git"
+  },
+  "suggestedPrompts": [
+    "用 agy-review 审查当前未提交的代码改动",
+    "用 agy-review 对比 main 分支做一次严格审查，只修 P0 和 P1 问题",
+    "用 agy-review 审查最近一次 commit 的 diff"
+  ]
+}

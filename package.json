@@ -1,0 +1,42 @@
+{
+  "name": "agy-audit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency Antigravity plugin suite (agy-review + agy-doctor) for Codex-grade adversarial code review and strict configuration diagnostics with zero runtime hook overhead.",
+  "homepage": "https://github.com/daylight555/agy-audit#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/daylight555/agy-audit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/daylight555/agy-audit/issues"
+  },
+  "author": {
+    "name": "daylight555",
+    "url": "https://github.com/daylight555"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "antigravity-plugin",
+    "code-review",
+    "doctor",
+    "diagnostics",
+    "subagent",
+    "codex",
+    "ai-coding"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "doctor": "node plugins/agy-doctor/scripts/doctor.mjs",
+    "review:diff": "node plugins/agy-review/scripts/collect-diff.mjs",
+    "install:plugins": "node scripts/install.mjs --mode copy",
+    "install:link": "node scripts/install.mjs --mode link",
+    "uninstall:plugins": "node scripts/install.mjs --uninstall"
+  }
+}
